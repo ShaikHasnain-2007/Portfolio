@@ -547,36 +547,82 @@ html.lenis {
 }
 
 .liquid-glass-nav {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--c-glass) 18%, rgba(15, 20, 35, 0.7)), color-mix(in srgb, var(--c-glass) 10%, rgba(8, 12, 22, 0.6)));
-  backdrop-filter: blur(5px) saturate(var(--saturation)) brightness(1.12);
-  -webkit-backdrop-filter: blur(5px) saturate(var(--saturation)) brightness(1.12);
-  box-shadow: 
-    /* Specular top rim light */
-    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.42),
-    /* Crisp outer perimeter contour */
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
-    /* Bottom dark refractive bevel */
-    inset 0 -2px 3px 0 rgba(0, 0, 0, 0.5),
-    /* Multi-angle corner highlights */
-    inset 2px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 75%), transparent),
-    inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 65%), transparent),
-    /* Atmospheric shadows & theme aura */
-    0 16px 40px -8px rgba(0, 0, 0, 0.65),
-    0 0 30px -10px color-mix(in srgb, var(--c-action) 40%, transparent);
-  transition: 
-    background 400ms cubic-bezier(1, 0.0, 0.4, 1),
-    box-shadow 400ms cubic-bezier(1, 0.0, 0.4, 1);
+  background: linear-gradient(180deg, rgba(16, 20, 30, 0.72) 0%, rgba(7, 9, 15, 0.78) 100%);
+  box-shadow:
+    /* Top inner highlight */
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    /* Bottom inner depth */
+    inset 0 -1px 2px rgba(0, 0, 0, 0.45),
+    /* Subtle dual-tone chromatic prism rim glow */
+    -2px -1px 16px -3px rgba(var(--cyan-rgb), 0.32),
+    2px 1px 16px -3px rgba(var(--fuchsia-rgb), 0.32),
+    /* Outer soft shadow */
+    0 12px 36px rgba(0, 0, 0, 0.45);
+  transition:
+    background 350ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 350ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.liquid-glass-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.12) 48%,
+    rgba(var(--cyan-rgb), 0.24) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .liquid-glass-nav.is-scrolled {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--c-glass) 24%, rgba(12, 16, 28, 0.85)), color-mix(in srgb, var(--c-glass) 14%, rgba(6, 8, 16, 0.8)));
-  backdrop-filter: blur(6px) saturate(var(--saturation)) brightness(1.08);
-  box-shadow: 
-    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.48),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.15),
-    inset 0 -2.5px 4px 0 rgba(0, 0, 0, 0.6),
-    0 20px 50px -6px rgba(0, 0, 0, 0.8),
-    0 0 35px -8px color-mix(in srgb, var(--c-action) 50%, transparent);
+  background: linear-gradient(180deg, rgba(14, 18, 28, 0.82) 0%, rgba(5, 7, 13, 0.88) 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.36),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.55),
+    -2px -1px 18px -2px rgba(var(--cyan-rgb), 0.38),
+    2px 1px 18px -2px rgba(var(--fuchsia-rgb), 0.38),
+    0 16px 42px rgba(0, 0, 0, 0.6);
+}
+
+.optical-glass-backdrop {
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+@supports (backdrop-filter: url(#nav-glass-refract)) {
+  .optical-glass-backdrop {
+    backdrop-filter: blur(18px) saturate(180%) url(#nav-glass-refract);
+  }
+}
+
+.nav-lens-pill {
+  background: radial-gradient(
+    circle at 50% 22%,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.08) 55%,
+    rgba(var(--cyan-rgb), 0.09) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+    0 0 16px -3px rgba(var(--cyan-rgb), 0.36),
+    0 0 14px -5px rgba(var(--fuchsia-rgb), 0.28);
+}
+
+.nav-cursor-border-glint {
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
 }
 
 .switcher {

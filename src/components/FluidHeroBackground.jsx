@@ -10,6 +10,8 @@ export default function FluidHeroBackground({
   velocityDissipation = 0.99,
   densityDiffusion = 0.15,
   pressureIterations = 20,
+  lensUvRef = null,
+  lensRadius = 110,
   className = "",
   onProgress,
   onReady,
@@ -308,6 +310,9 @@ export default function FluidHeroBackground({
       uniform vec2 uBaseScale;
       uniform vec2 uRevealScale;
       uniform float uTime;
+      uniform vec2 uLensPos;
+      uniform vec2 uViewport;
+      uniform float uLensRadius;
 
       float hash(vec2 p) {
         p = fract(p * vec2(127.1, 311.7));
@@ -336,16 +341,33 @@ export default function FluidHeroBackground({
       }
 
       void main() {
-        vec2 baseUv   = (vUv - 0.5) * uBaseScale   + 0.5;
-        vec2 revealUv = (vUv - 0.5) * uRevealScale  + 0.5;
+        // Optical glass lens UV magnification & rim chromatic dispersion
+        vec2 lensDeltaPx = (vUv - uLensPos) * uViewport;
+        float lensDist = length(lensDeltaPx);
+        float inLens = 1.0 - smoothstep(uLensRadius - 1.5, uLensRadius, lensDist);
+        float lensT = clamp(lensDist / max(uLensRadius, 1.0), 0.0, 1.0);
+        float magStrength = 0.11 * (1.0 - lensT * lensT) * inLens;
+        vec2 sampleUv = vUv - (lensDeltaPx / max(uViewport, vec2(1.0))) * magStrength;
+
+        float rimCA = smoothstep(0.55, 1.0, lensT) * inLens;
+        vec2 caOffset = (lensDeltaPx / max(lensDist, 1.0)) * rimCA * (2.2 / max(uViewport, vec2(1.0)));
+
+        vec2 baseUv   = (sampleUv - 0.5) * uBaseScale   + 0.5;
+        vec2 revealUv = (sampleUv - 0.5) * uRevealScale + 0.5;
 
         vec4 base   = texture(uBaseBg,   baseUv);
         vec4 reveal = texture(uRevealBg, revealUv);
+        if (rimCA > 0.001) {
+          base.r   = texture(uBaseBg,   (sampleUv + caOffset - 0.5) * uBaseScale   + 0.5).r;
+          base.b   = texture(uBaseBg,   (sampleUv - caOffset - 0.5) * uBaseScale   + 0.5).b;
+          reveal.r = texture(uRevealBg, (sampleUv + caOffset - 0.5) * uRevealScale + 0.5).r;
+          reveal.b = texture(uRevealBg, (sampleUv - caOffset - 0.5) * uRevealScale + 0.5).b;
+        }
 
-        float density = texture(uDensity, vUv).r;
+        float density = texture(uDensity, sampleUv).r;
 
         // Idle cloud breathing: slow-drifting FBM noise for billowy cloud edges
-        vec2 nc = vUv * 7.0 + vec2(uTime * 0.06, uTime * 0.03);
+        vec2 nc = sampleUv * 7.0 + vec2(uTime * 0.06, uTime * 0.03);
         float n = fbm(nc);
 
         float mask = smoothstep(0.12, 0.48, density + (n - 0.5) * 0.45);
@@ -353,7 +375,7 @@ export default function FluidHeroBackground({
 
         // Drop Shadow: sample density at offset for soft shadow beneath the top image
         vec2 shadowOffset = vec2(0.006, -0.01);
-        float shadowDensity = texture(uDensity, vUv + shadowOffset).r;
+        float shadowDensity = texture(uDensity, sampleUv + shadowOffset).r;
         float shadowMask = clamp(smoothstep(0.12, 0.48, shadowDensity + (n - 0.5) * 0.45), 0.0, 1.0);
         float shadow = shadowMask * (1.0 - mask) * 0.3;
 
@@ -366,6 +388,7 @@ export default function FluidHeroBackground({
         vec4 result = mix(base, reveal, mask);
         result.rgb -= vec3(shadow);
         result.rgb += glowColor * glow * 0.25;
+        result.rgb = mix(result.rgb, result.rgb * 1.05 + vec3(0.012), inLens);
 
         fragColor = result;
       }
@@ -426,7 +449,10 @@ export default function FluidHeroBackground({
     const divU    = cacheUniforms(divProg,    ["uVelocity", "uTexelSize"]);
     const jacobiU = cacheUniforms(jacobiProg, ["uPressure", "uDivergence", "uTexelSize"]);
     const gradU   = cacheUniforms(gradProg,   ["uPressure", "uVelocity", "uTexelSize"]);
-    const renderU = cacheUniforms(renderProg, ["uBaseBg", "uRevealBg", "uDensity", "uBaseScale", "uRevealScale", "uTime"]);
+    const renderU = cacheUniforms(renderProg, [
+      "uBaseBg", "uRevealBg", "uDensity", "uBaseScale", "uRevealScale", "uTime",
+      "uLensPos", "uViewport", "uLensRadius"
+    ]);
 
     // PERF: Cache attribute location once
     const posLoc = gl.getAttribLocation(splatProg, "position");
@@ -677,6 +703,11 @@ export default function FluidHeroBackground({
       gl.uniform2f(renderU.uBaseScale, baseScale[0], baseScale[1]);
       gl.uniform2f(renderU.uRevealScale, revealScale[0], revealScale[1]);
       gl.uniform1f(renderU.uTime, elapsed);
+      const lx = lensUvRef?.current ? lensUvRef.current.x : 0.5;
+      const ly = lensUvRef?.current ? lensUvRef.current.y : 0.64;
+      gl.uniform2f(renderU.uLensPos, lx, ly);
+      gl.uniform2f(renderU.uViewport, Math.max(1, canvas.width), Math.max(1, canvas.height));
+      gl.uniform1f(renderU.uLensRadius, lensRadius);
 
       drawQuad();
       if (isVisible) {
@@ -748,7 +779,7 @@ export default function FluidHeroBackground({
         gl.deleteProgram(p);
       });
     };
-  }, [imagesLoaded, splatRadius, densityDissipation, velocityDissipation, pressureIterations, densityDiffusion, glContextKey]);
+  }, [imagesLoaded, splatRadius, densityDissipation, velocityDissipation, pressureIterations, densityDiffusion, glContextKey, lensUvRef, lensRadius]);
 
   // ─── Pointer events ───
 

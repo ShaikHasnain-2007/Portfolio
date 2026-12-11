@@ -60,22 +60,40 @@ export default function Footer() {
               About
             </button>
             <button
+              onClick={() => scrollToSection('activity')}
+              className="font-satoshi text-sm text-white/60 hover:text-white transition-colors duration-300 w-fit cursor-pointer text-left"
+            >
+              Code Activity
+            </button>
+            <button
               onClick={() => scrollToSection('skills')}
               className="font-satoshi text-sm text-white/60 hover:text-white transition-colors duration-300 w-fit cursor-pointer text-left"
             >
-              Skills
+              Technical Arsenal
             </button>
             <button
               onClick={() => scrollToSection('projects')}
               className="font-satoshi text-sm text-white/60 hover:text-white transition-colors duration-300 w-fit cursor-pointer text-left"
             >
-              Projects
+              Selected Creations
             </button>
             <button
               onClick={() => scrollToSection('timeline')}
               className="font-satoshi text-sm text-white/60 hover:text-white transition-colors duration-300 w-fit cursor-pointer text-left"
             >
-              Timeline
+              Chronology
+            </button>
+            <button
+              onClick={() => scrollToSection('achievements')}
+              className="font-satoshi text-sm text-white/60 hover:text-white transition-colors duration-300 w-fit cursor-pointer text-left"
+            >
+              Achievements
+            </button>
+            <button
+              onClick={() => scrollToSection('contact')}
+              className="font-satoshi text-sm text-white/60 hover:text-white transition-colors duration-300 w-fit cursor-pointer text-left"
+            >
+              Contact
             </button>
           </div>
 
@@ -124,13 +142,17 @@ export default function Footer() {
 
       </div>
 
-      {/* Large Typographic Display Word */}
+      {/* Large Typographic Display Word with vertical gradient fade mask */}
       <div 
         ref={textRef}
         onMouseMove={handleMouseMove}
         className="w-full flex justify-center items-center mt-12 mb-6 select-none overflow-hidden cursor-default"
+        style={{
+          maskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent)',
+          WebkitMaskImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent)',
+        }}
       >
-        <div className="font-syne font-black text-[11.5vw] leading-none tracking-tight text-white/[0.04] uppercase spotlight-text text-center w-full mx-auto">
+        <div className="font-syne font-black text-[11.5vw] leading-none tracking-tight text-white/[0.10] uppercase spotlight-text text-center w-full mx-auto">
           HASNAIN
         </div>
       </div>

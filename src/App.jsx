@@ -40,12 +40,14 @@ function lazyWithRetry(componentImport) {
 }
 
 const BentoGrid = lazyWithRetry(() => import('./components/BentoGrid'));
+const CodeActivitySection = lazyWithRetry(() => import('./components/CodeActivitySection'));
 const SkillsSection = lazyWithRetry(() => import('./components/SkillsSection'));
 const StatCounters = lazyWithRetry(() => import('./components/StatCounters'));
 const ProjectsShowcase = lazyWithRetry(() => import('./components/ProjectsShowcase'));
-const TestimonialsSection = lazyWithRetry(() => import('./components/TestimonialsSection'));
 const InteractiveTimeline = lazyWithRetry(() => import('./components/InteractiveTimeline'));
 const CertificationsSection = lazyWithRetry(() => import('./components/CertificationsSection'));
+const TestimonialsSection = lazyWithRetry(() => import('./components/TestimonialsSection'));
+const ContactSection = lazyWithRetry(() => import('./components/ContactSection'));
 const Footer = lazyWithRetry(() => import('./components/Footer'));
 
 class SectionErrorBoundary extends React.Component {
@@ -167,14 +169,20 @@ export default function App() {
       setIsWindowLoaded(true);
     };
 
-    if (document.readyState !== 'complete') {
+    if (document.readyState === 'complete') {
+      queueMicrotask(handleLoad);
+    } else {
       window.addEventListener('load', handleLoad);
     }
+
+    // Never leave preloader stuck if an external stylesheet/CDN font stalls window.load
+    const loadFallbackTimer = setTimeout(handleLoad, 3200);
 
     return () => {
       lenis.destroy();
       gsap.ticker.remove(gsapTicker);
       window.removeEventListener('load', handleLoad);
+      clearTimeout(loadFallbackTimer);
     };
   }, []);
 
@@ -195,6 +203,10 @@ export default function App() {
 
   const handlePreloaderDismissed = useCallback(() => {
     setPreloaderFinished(true);
+  }, []);
+
+  const handleHeroReady = useCallback(() => {
+    setIsReady(true);
   }, []);
 
   const isPreloaderReady = isReady && isWindowLoaded;
@@ -230,7 +242,7 @@ export default function App() {
         <main id="main-content" className="w-full">
           <HeroCanvas
             onProgress={setLoadingProgress}
-            onReady={() => setIsReady(true)}
+            onReady={handleHeroReady}
             startAnimations={preloaderFinished}
           />
           
@@ -253,6 +265,12 @@ export default function App() {
             </Suspense>
           </SectionErrorBoundary>
 
+          <SectionErrorBoundary name="CodeActivitySection">
+            <Suspense fallback={<SectionLoader />}>
+              <CodeActivitySection />
+            </Suspense>
+          </SectionErrorBoundary>
+
           <SectionErrorBoundary name="SkillsSection">
             <Suspense fallback={<SectionLoader />}>
               <SkillsSection />
@@ -271,12 +289,6 @@ export default function App() {
             </Suspense>
           </SectionErrorBoundary>
 
-          <SectionErrorBoundary name="TestimonialsSection">
-            <Suspense fallback={<SectionLoader />}>
-              <TestimonialsSection />
-            </Suspense>
-          </SectionErrorBoundary>
-
           <SectionErrorBoundary name="InteractiveTimeline">
             <Suspense fallback={<SectionLoader />}>
               <InteractiveTimeline />
@@ -286,6 +298,18 @@ export default function App() {
           <SectionErrorBoundary name="CertificationsSection">
             <Suspense fallback={<SectionLoader />}>
               <CertificationsSection />
+            </Suspense>
+          </SectionErrorBoundary>
+
+          <SectionErrorBoundary name="TestimonialsSection">
+            <Suspense fallback={<SectionLoader />}>
+              <TestimonialsSection />
+            </Suspense>
+          </SectionErrorBoundary>
+
+          <SectionErrorBoundary name="ContactSection">
+            <Suspense fallback={<SectionLoader />}>
+              <ContactSection />
             </Suspense>
           </SectionErrorBoundary>
 

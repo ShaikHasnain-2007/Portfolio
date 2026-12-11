@@ -17,42 +17,57 @@ export default function NetworkPreloader({ progress, isReady, onDismissed }) {
     if (isDismissing.current) return;
     isDismissing.current = true;
 
+    let completed = false;
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      onDismissed?.();
+    };
+
     gsap.to(helloRef.current, {
       scale: 1.15,
       opacity: 0,
-      duration: 0.6,
+      duration: 0.5,
       ease: 'power3.inOut',
     });
 
     gsap.to(containerRef.current, {
       opacity: 0,
-      duration: 0.8,
-      ease: 'power4.inOut',
-      onComplete: () => {
-        if (onDismissed) onDismissed();
-      },
+      duration: 0.65,
+      ease: 'power3.out',
+      onComplete: finish,
     });
+
+    // Guarantee dismissal even if requestAnimationFrame is throttled
+    setTimeout(finish, 750);
   }, [onDismissed]);
 
   useEffect(() => {
-    const MIN_DURATION = 2400;
+    const MIN_DURATION = 2200;
+    const MAX_DURATION = 4500;
+    let timerId = null;
+    let cancelled = false;
+
     const check = () => {
+      if (cancelled) return;
       const start = startTimestamp.current || Date.now();
       const elapsed = Date.now() - start;
       const done = isReady && progress >= 100;
 
-      if (done && elapsed >= MIN_DURATION) {
+      if ((done && elapsed >= MIN_DURATION) || elapsed >= MAX_DURATION) {
         triggerDismiss();
       } else {
-        const remaining = Math.max(50, MIN_DURATION - elapsed);
-        const timer = setTimeout(check, remaining);
-        return () => clearTimeout(timer);
+        const remaining = done
+          ? Math.max(50, MIN_DURATION - elapsed)
+          : Math.min(250, Math.max(50, MAX_DURATION - elapsed));
+        timerId = setTimeout(check, remaining);
       }
     };
 
-    const cleanup = check();
+    check();
     return () => {
-      if (typeof cleanup === 'function') cleanup();
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
     };
   }, [isReady, progress, triggerDismiss]);
 

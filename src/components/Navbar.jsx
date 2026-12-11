@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { label: 'Skills', target: 'skills' },
   { label: 'Projects', target: 'projects' },
   { label: 'Timeline', target: 'timeline' },
+  { label: 'Awards', target: 'achievements' },
   { label: 'Contact', target: 'contact' }
 ];
 
@@ -25,6 +26,7 @@ const OPTION_TO_THEME = {
 
 export default function Navbar() {
   const [activeSection, setActiveSection] = useState('hero');
+  const [hoveredNav, setHoveredNav] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(() => {
     return typeof window !== 'undefined' ? window.scrollY > 50 : false;
@@ -33,6 +35,7 @@ export default function Navbar() {
     return typeof window !== 'undefined' ? window.scrollY > 50 : false;
   });
   const lastScrollYRef = useRef(0);
+  const headerRef = useRef(null);
   
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('portfolio-theme') || 'cyberpunk';
@@ -142,17 +145,22 @@ export default function Navbar() {
       threshold: 0.1
     };
 
+    const sections = ['about', 'activity', 'skills', 'projects', 'timeline', 'achievements', 'feedback', 'contact'];
+    const sectionAliases = {
+      activity: 'about',
+      feedback: 'achievements'
+    };
+
     const handleIntersection = (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          setActiveSection(entry.target.id);
+          setActiveSection(sectionAliases[entry.target.id] || entry.target.id);
         }
       });
     };
 
     const observer = new IntersectionObserver(handleIntersection, observerOptions);
 
-    const sections = ['about', 'skills', 'projects', 'timeline', 'contact'];
     sections.forEach((id) => {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
@@ -176,11 +184,65 @@ export default function Navbar() {
     }
   };
 
+  const handleNavMouseMove = (e) => {
+    const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    if (isTouch) return;
+    const el = headerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--nav-mouse-x', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--nav-mouse-y', `${e.clientY - rect.top}px`);
+    el.style.setProperty('--nav-sheen', '1');
+  };
+
+  const handleNavMouseLeave = () => {
+    const el = headerRef.current;
+    if (!el) return;
+    el.style.setProperty('--nav-sheen', '0');
+  };
+
   const activeOption = THEME_MAP[theme] || '1';
 
   return (
     <>
+      {/* Lightweight inline SVG displacement filter for subtle optical edge refraction */}
+      <svg
+        aria-hidden="true"
+        className="absolute w-0 h-0 pointer-events-none overflow-hidden"
+        style={{ position: 'absolute', width: 0, height: 0, zIndex: -1 }}
+      >
+        <defs>
+          <filter
+            id="nav-glass-refract"
+            x="-10%"
+            y="-10%"
+            width="120%"
+            height="120%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.014 0.032"
+              numOctaves="1"
+              seed="7"
+              result="noise"
+            />
+            <feGaussianBlur in="noise" stdDeviation="2.5" result="softNoise" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="softNoise"
+              scale="4"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
       <motion.header
+        ref={headerRef}
+        onMouseMove={handleNavMouseMove}
+        onMouseLeave={handleNavMouseLeave}
         initial={{ y: -15, scale: 0.9, x: '-50%', opacity: 0 }}
         animate={{ 
           y: isVisible ? 0 : -15,
@@ -188,13 +250,66 @@ export default function Navbar() {
           x: '-50%',
           opacity: isVisible ? 1 : 0 
         }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        style={{ transformOrigin: 'center' }}
-        className={`liquid-glass-nav fixed top-4 left-1/2 z-[100] w-[92%] max-w-5xl rounded-full transition-all duration-400 ${
+        transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+        style={{
+          transformOrigin: 'center',
+          '--nav-mouse-x': '-999px',
+          '--nav-mouse-y': '-999px',
+          '--nav-sheen': '0',
+        }}
+        className={`liquid-glass-nav fixed top-4 left-1/2 z-[100] w-[92%] max-w-5xl rounded-full ${
           isScrolled ? 'is-scrolled' : ''
         } ${isVisible ? 'pointer-events-auto' : 'pointer-events-none'}`}
       >
-        <div className="flex h-16 items-center justify-between px-6 md:px-8">
+        {/* Dedicated refractive optical glass backdrop layer (bends scrolling content without distorting nav text) */}
+        <div
+          aria-hidden="true"
+          className="optical-glass-backdrop absolute inset-0 rounded-full pointer-events-none z-0"
+        />
+
+        {/* Chromatic aberration split prism edge hairlines + Cursor-tracking specular glint */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full overflow-hidden pointer-events-none z-[1]"
+        >
+          {/* Subtle dual-tone prism inner rim */}
+          <div
+            className="absolute inset-[1px] rounded-full mix-blend-screen"
+            style={{
+              border: '1px solid rgba(var(--cyan-rgb), 0.2)',
+              transform: 'translate(-0.75px, -0.5px)',
+            }}
+          />
+          <div
+            className="absolute inset-[1px] rounded-full mix-blend-screen"
+            style={{
+              border: '1px solid rgba(var(--fuchsia-rgb), 0.2)',
+              transform: 'translate(0.75px, 0.5px)',
+            }}
+          />
+
+          {/* Cursor-tracking polished glass surface sheen */}
+          <div
+            className="absolute inset-0 transition-opacity duration-300"
+            style={{
+              opacity: 'var(--nav-sheen)',
+              background:
+                'radial-gradient(240px circle at var(--nav-mouse-x) var(--nav-mouse-y), rgba(255, 255, 255, 0.14), rgba(var(--cyan-rgb), 0.07) 45%, transparent 72%)',
+            }}
+          />
+
+          {/* Cursor-tracking specular top/perimeter border glint */}
+          <div
+            className="nav-cursor-border-glint absolute inset-0 rounded-full p-[1px] transition-opacity duration-300"
+            style={{
+              opacity: 'var(--nav-sheen)',
+              background:
+                'radial-gradient(190px circle at var(--nav-mouse-x) var(--nav-mouse-y), rgba(255, 255, 255, 0.65), rgba(var(--cyan-rgb), 0.42) 45%, transparent 72%)',
+            }}
+          />
+        </div>
+
+        <div className="relative z-10 flex h-16 items-center justify-between px-6 md:px-8">
           
           <button 
             onClick={() => handleNavClick('about')}
@@ -205,7 +320,7 @@ export default function Navbar() {
               <img
                 src="/favicon.svg"
                 alt="Shaik Hasnain Logo"
-                className="w-full h-full object-contain group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 drop-shadow-[0_0_8px_rgba(0,240,255,0.6)]"
+                className="w-full h-full object-contain group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 drop-shadow-[0_0_8px_rgba(var(--cyan-rgb),0.6)]"
               />
             </div>
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-fuchsia-500 group-hover:brightness-125 transition-all">
@@ -213,25 +328,38 @@ export default function Navbar() {
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-8">
+          <nav
+            onMouseLeave={() => setHoveredNav(null)}
+            className="hidden md:flex items-center gap-1.5 lg:gap-2.5"
+          >
             {NAV_ITEMS.map((item) => {
               const isActive = activeSection === item.target;
+              const isLensTarget = hoveredNav ? hoveredNav === item.target : isActive;
               return (
                 <button
                   key={item.target}
+                  onMouseEnter={() => setHoveredNav(item.target)}
+                  onFocus={() => setHoveredNav(item.target)}
+                  onBlur={() => setHoveredNav(null)}
                   onClick={() => handleNavClick(item.target)}
-                  className={`font-syne text-xs uppercase tracking-widest transition-all duration-300 relative py-1.5 cursor-pointer ${
-                    isActive ? 'text-cyan-400 font-bold' : 'text-white/70 hover:text-white'
-                  }`}
+                  className="relative px-3 py-1.5 rounded-full font-syne text-xs uppercase cursor-pointer transition-colors duration-200"
                 >
-                  {item.label}
-                  {isActive && (
+                  {isLensTarget && (
                     <motion.div
-                      layoutId="activeIndicator"
-                      className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-fuchsia-500 rounded-full shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+                      layoutId="nav-glass-lens"
+                      className="nav-lens-pill absolute inset-0 rounded-full pointer-events-none"
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}
+                  <span
+                    className={`relative z-10 inline-block transition-[transform,color,letter-spacing] duration-200 ${
+                      isLensTarget
+                        ? 'scale-[1.08] text-white font-bold tracking-[0.13em]'
+                        : 'scale-100 text-white/70 hover:text-white tracking-widest'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
                 </button>
               );
             })}
